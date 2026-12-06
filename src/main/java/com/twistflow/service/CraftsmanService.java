@@ -1,7 +1,6 @@
 package com.twistflow.service;
 
 import com.twistflow.model.*;
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -18,6 +17,10 @@ public interface CraftsmanService {
     List<String> getKecamatan();
 
     Craftsman add(String name, String kecamatan, List<String> skills, int capacity);
+
+    Craftsman update(String id, String name, String kecamatan, List<String> skills, int capacity, boolean active, String note);
+
+    void delete(String id);
 
     void setDayAvailable(String id, int dayIndex, boolean available);
 

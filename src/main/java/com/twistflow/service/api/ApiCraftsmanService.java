@@ -64,6 +64,26 @@ public class ApiCraftsmanService implements CraftsmanService {
     }
 
     @Override
+    public Craftsman update(String id, String name, String kecamatan, List<String> skills,
+            int capacity, boolean active, String note) {
+        Map<String, Object> body = Map.of(
+                "name", name,
+                "kecamatan", kecamatan,
+                "skills", skills,
+                "capacity", capacity,
+                "active", active,
+                "note", note == null ? "" : note
+        );
+        String json = ApiClient.put("/api/craftsmen/" + encode(id), body);
+        return ApiClient.gson().fromJson(json, Craftsman.class);
+    }
+
+    @Override
+    public void delete(String id) {
+        ApiClient.delete("/api/craftsmen/" + encode(id));
+    }
+
+    @Override
     public void setDayAvailable(String id, int dayIndex, boolean available) {
         try {
             String raw = ApiClient.get("/api/craftsmen/" + encode(id));

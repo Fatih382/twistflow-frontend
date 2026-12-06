@@ -85,6 +85,32 @@ public class MockCraftsmanService implements CraftsmanService {
     }
 
     @Override
+    public Craftsman update(String id, String name, String kecamatan, List<String> skills,
+            int capacity, boolean active, String note) {
+        for (int i = 0; i < list.size(); i++) {
+            Craftsman old = list.get(i);
+            if (old.getId().equals(id)) {
+                Craftsman updated = new Craftsman(
+                        old.getId(), name, kecamatan, old.getJoinYear(),
+                        new ArrayList<>(skills), capacity, old.getUsed(), old.getRejectRate(),
+                        active, old.getTotalOutput(), old.getRopeDiffPct(),
+                        new ArrayList<>(old.getWeekly()), new ArrayList<>(old.getDays()),
+                        note == null ? "" : note
+                );
+                list.set(i, updated);
+                return updated;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void delete(String id) {
+        list.removeIf(c -> c.getId().equals(id));
+        history.remove(id);
+    }
+
+    @Override
     public void setDayAvailable(String id, int dayIndex, boolean available) {
         Craftsman c = findById(id);
         if (c != null && dayIndex >= 0 && dayIndex < c.getDays().size()) {

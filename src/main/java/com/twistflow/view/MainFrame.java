@@ -1,5 +1,6 @@
 package com.twistflow.view;
 
+import com.twistflow.model.AuthUser;
 import com.twistflow.service.AssignmentService;
 import com.twistflow.service.CraftsmanService;
 import com.twistflow.service.DashboardService;
@@ -24,6 +25,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 /** Jendela utama: sidebar di kiri, layar aktif di kanan (CardLayout). */
@@ -47,6 +49,7 @@ public class MainFrame extends JFrame {
 
     public MainFrame() {
         super("TwistFlow — Twist Rope · PT Simpul Tali Indonesia");
+        LoginFrame.applyAppIcon(this);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         // Terhubung langsung ke REST API Spring Boot + MySQL
@@ -84,6 +87,31 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
 
         navigateTo(DASHBOARD);
+    }
+
+    public MainFrame(AuthUser authUser) {
+        this();
+        if (authUser != null) {
+            sidebar.setUserProfile(authUser.displayName(), authUser.location());
+        }
+    }
+
+    public void setOnLogout(Runnable onLogout) {
+        sidebar.setOnLogout(() -> {
+            int confirm = JOptionPane.showConfirmDialog(
+                    this,
+                    "Keluar dari sesi Admin Produksi?",
+                    "Konfirmasi Keluar",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+            );
+            if (confirm == JOptionPane.YES_OPTION) {
+                dispose();
+                if (onLogout != null) {
+                    onLogout.run();
+                }
+            }
+        });
     }
 
     private void register(String name, Component screen) {

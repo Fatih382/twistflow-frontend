@@ -13,10 +13,9 @@ import com.twistflow.view.component.StyledTable;
 import com.twistflow.view.component.Tone;
 import com.twistflow.view.component.Ui;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -28,7 +27,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
 /** Layar Sampel & Bahan: master sampel, riwayat revisi, dan stok bahan baku. */
 public class SamplePanel extends ScreenPanel {
@@ -139,21 +137,37 @@ public class SamplePanel extends ScreenPanel {
         row.setBorder(BorderFactory.createEmptyBorder(6, 0, 6, 0));
         row.setAlignmentX(LEFT_ALIGNMENT);
 
-        JComponent photo = new JComponent() {
+        JComponent versionBadge = new JComponent() {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.TRACK);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+
+                int w = getWidth();
+                int h = getHeight();
+
+                g2.setColor(Theme.PAGE_BG);
+                g2.fillRoundRect(0, 0, w, h, 10, 10);
+
+                g2.setColor(Theme.BORDER);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
+
+                g2.setColor(Theme.TEXT);
+                g2.setFont(Theme.font(Font.BOLD, 15));
+                String ver = r.version() != null ? r.version().toUpperCase() : "V";
+                int vw = g2.getFontMetrics().stringWidth(ver);
+                g2.drawString(ver, (w - vw) / 2, h / 2 - 2);
+
                 g2.setColor(Theme.MUTED);
-                g2.setFont(Theme.font(Font.PLAIN, 11));
-                String t = "Foto " + r.version();
-                g2.drawString(t, (getWidth() - g2.getFontMetrics().stringWidth(t)) / 2, getHeight() / 2 + 4);
+                g2.setFont(Theme.font(Font.PLAIN, 10));
+                String tag = "SAMPEL";
+                int tw = g2.getFontMetrics().stringWidth(tag);
+                g2.drawString(tag, (w - tw) / 2, h / 2 + 14);
+
                 g2.dispose();
             }
         };
-        photo.setPreferredSize(new Dimension(72, 72));
+        versionBadge.setPreferredSize(new Dimension(64, 64));
 
         JPanel head = Ui.transparent(new FlowLayout(FlowLayout.LEFT, 8, 0));
         head.add(Ui.label(r.version() + " · " + r.date(), 13, true, Theme.TEXT));
@@ -162,7 +176,7 @@ public class SamplePanel extends ScreenPanel {
         text.add(head, BorderLayout.NORTH);
         text.add(Ui.wrapped(r.note(), 280, 13, Theme.TEXT), BorderLayout.CENTER);
 
-        row.add(photo, BorderLayout.WEST);
+        row.add(versionBadge, BorderLayout.WEST);
         row.add(text, BorderLayout.CENTER);
         return row;
     }

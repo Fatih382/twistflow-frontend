@@ -30,7 +30,7 @@ import javax.swing.JPanel;
 import javax.swing.JSeparator;
 
 /** Layar 1: Dashboard Produksi. Semua data datang dari DashboardService. */
-public class DashboardPanel extends JPanel {
+public class DashboardPanel extends JPanel implements Refreshable {
 
     private static final int COLUMNS = 5;
 
@@ -43,6 +43,12 @@ public class DashboardPanel extends JPanel {
         setLayout(new BorderLayout(0, 16));
         setBackground(Theme.PAGE_BG);
         setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));
+        refresh();
+    }
+
+    @Override
+    public void refresh() {
+        removeAll();
 
         JPanel body = new JPanel(new BorderLayout(0, 14));
         body.setOpaque(false);
@@ -51,6 +57,9 @@ public class DashboardPanel extends JPanel {
 
         add(buildHeader(), BorderLayout.NORTH);
         add(body, BorderLayout.CENTER);
+
+        revalidate();
+        repaint();
     }
 
     // ---------------------------------------------------------------- header

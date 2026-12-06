@@ -16,18 +16,23 @@ import com.twistflow.view.component.Ui;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -186,20 +191,20 @@ public class CraftsmanPanel extends ScreenPanel {
         loading = false;
 
         caption.setText("Menampilkan " + shown.size() + " dari " + service.getTotalRegistered()
-                + " pengrajin (data contoh)");
+                + " pengrajin terdaftar");
         renderDetail();
     }
 
     // ---------------------------------------------------------- detail
 
     private void renderDetail() {
-        Craftsman c = service.findById(selectedId);
+        Craftsman c = selectedId == null ? null : service.findById(selectedId);
         if (c == null) {
             detail.setTitles("Detail Pengrajin", null);
             detail.content(Ui.label("Pilih pengrajin di tabel.", 13, false, Theme.MUTED));
             return;
         }
-        detail.setTitles(c.getName(), c.getKecamatan() + " · bergabung " + c.getJoinYear());
+        detail.setTitles(c.getName(), c.getId() + " · " + c.getKecamatan() + " · bergabung " + c.getJoinYear());
 
         JPanel skills = Ui.transparent(new FlowLayout(FlowLayout.LEFT, 6, 0));
         for (String s : c.getSkills()) {
@@ -232,13 +237,26 @@ public class CraftsmanPanel extends ScreenPanel {
         }
 
         String note = c.getNote().isEmpty() ? "Kapasitas " + c.getCapacity() + " pcs/minggu." : c.getNote();
+
+        JButton editBtn = Ui.secondary("Edit Data");
+        editBtn.addActionListener(e -> openEditDialog(c));
+
+        JButton deleteBtn = Ui.secondary("Hapus");
+        deleteBtn.setForeground(Theme.LATE_FG);
+        deleteBtn.addActionListener(e -> confirmDelete(c));
+
+        JPanel crudRow = new JPanel(new GridLayout(1, 2, 8, 0));
+        crudRow.setOpaque(false);
+        crudRow.add(editBtn);
+        crudRow.add(deleteBtn);
+
         JButton history = Ui.secondary("Lihat Riwayat Penugasan");
         history.addActionListener(e -> showHistory(c));
 
         JPanel body = Ui.stack(12, skills, stats,
                 Ui.label("Hasil 6 minggu terakhir (pcs)", 13, true, Theme.TEXT), chart,
                 Ui.label("Ketersediaan minggu ini", 13, true, Theme.TEXT), days,
-                Ui.wrapped(note, 240, 13, Theme.MUTED), history);
+                Ui.wrapped(note, 240, 13, Theme.MUTED), crudRow, history);
         detail.content(body);
         detail.revalidate();
         detail.repaint();
@@ -261,7 +279,7 @@ public class CraftsmanPanel extends ScreenPanel {
         JOptionPane.showMessageDialog(this, sp, "Riwayat Penugasan · " + c.getName(), JOptionPane.PLAIN_MESSAGE);
     }
 
-    // ---------------------------------------------------------- dialog
+    // ---------------------------------------------------------- dialog CRUD
 
     private void openNewDialog() {
         FormBuilder f = new FormBuilder()
@@ -281,11 +299,112 @@ public class CraftsmanPanel extends ScreenPanel {
             JOptionPane.showMessageDialog(this, "Pilih minimal satu keahlian.");
             return;
         }
-        Craftsman c = service.add(name, f.getSelected("kec"), f.getChecked("skills"), (int) Math.round(f.getNumber("cap")));
-        selectedId = c.getId();
-        skillFilter = "Semua";
-        kecFilter = ALL_KEC;
-        query = "";
-        refresh();
+        try {
+            Craftsman c = service.add(name, f.getSelected("kec"), f.getChecked("skills"),
+                    (int) Math.round(f.getNumber("cap")));
+            selectedId = c.getId();
+            skillFilter = "Semua";
+            kecFilter = ALL_KEC;
+            query = "";
+            refresh();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal menambah pengrajin: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void openEditDialog(Craftsman c) {
+        JTextField nameField = new JTextField(c.getName(), 20);
+        JComboBox<String> kecCombo = new JComboBox<>(service.getKecamatan().toArray(new String[0]));
+        kecCombo.setSelectedItem(c.getKecamatan());
+
+        JCheckBox cbTassel = new JCheckBox("Tassel", c.getSkills().contains("Tassel"));
+        JCheckBox cbAksen = new JCheckBox("Aksen", c.getSkills().contains("Aksen"));
+        JCheckBox cbRakit = new JCheckBox("Rakit", c.getSkills().contains("Rakit"));
+        JPanel skillPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        skillPanel.add(cbTassel);
+        skillPanel.add(cbAksen);
+        skillPanel.add(cbRakit);
+
+        JSpinner capSpinner = new JSpinner(new SpinnerNumberModel(Math.max(1, c.getCapacity()), 1, 500, 5));
+        JCheckBox activeCheck = new JCheckBox("Aktif menerima penugasan", c.isActive());
+        JTextField noteField = new JTextField(c.getNote() == null ? "" : c.getNote(), 20);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 4, 6, 4);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        String[] labels = {"Nama", "Kecamatan", "Keahlian", "Kapasitas (pcs/minggu)", "Status", "Catatan"};
+        java.awt.Component[] inputs = {nameField, kecCombo, skillPanel, capSpinner, activeCheck, noteField};
+        for (int i = 0; i < labels.length; i++) {
+            gbc.gridx = 0;
+            gbc.gridy = i;
+            gbc.weightx = 0;
+            form.add(Ui.label(labels[i], 13, true, Theme.TEXT), gbc);
+
+            gbc.gridx = 1;
+            gbc.weightx = 1;
+            form.add(inputs[i], gbc);
+        }
+
+        int result = JOptionPane.showConfirmDialog(this, form,
+                "Edit Pengrajin · " + c.getId(), JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String newName = nameField.getText().trim();
+        if (newName.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nama pengrajin tidak boleh kosong.");
+            return;
+        }
+
+        List<String> newSkills = new ArrayList<>();
+        if (cbTassel.isSelected()) newSkills.add("Tassel");
+        if (cbAksen.isSelected()) newSkills.add("Aksen");
+        if (cbRakit.isSelected()) newSkills.add("Rakit");
+        if (newSkills.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Pilih minimal satu keahlian.");
+            return;
+        }
+
+        try {
+            service.update(
+                    c.getId(),
+                    newName,
+                    (String) kecCombo.getSelectedItem(),
+                    newSkills,
+                    ((Number) capSpinner.getValue()).intValue(),
+                    activeCheck.isSelected(),
+                    noteField.getText().trim()
+            );
+            refresh();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal menyimpan perubahan: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void confirmDelete(Craftsman c) {
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Hapus data pengrajin " + c.getName() + " (" + c.getId() + ") dari database?",
+                "Konfirmasi Hapus Pengrajin",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            service.delete(c.getId());
+            selectedId = null;
+            refresh();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Gagal menghapus pengrajin: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }
