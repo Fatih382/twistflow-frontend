@@ -19,7 +19,15 @@ public interface OrderService {
     /** Mengubah persen selesai satu tahap, lalu menghitung ulang progres, estimasi, dan status. */
     OrderDetail updateStageProgress(String code, String stageName, int percent);
 
-    /** Membuat order baru (semua tahap 0%). */
+    /** Membuat order baru (semua tahap 0%, target 40 hari). */
     OrderDetail createOrder(String product, String buyer, int qty, LocalDate startDate);
 
+    /** Membuat order baru dengan target hari pengerjaan kustom. */
+    default OrderDetail createOrder(String product, String buyer, int qty, LocalDate startDate, int targetDays) {
+        return createOrder(product, buyer, qty, startDate);
+    }
+
+    /** Menghapus pesanan beserta rincian tahapan dan BOM-nya. */
+    default void deleteOrder(String code) {
+    }
 }

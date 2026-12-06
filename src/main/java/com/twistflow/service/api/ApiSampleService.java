@@ -23,9 +23,32 @@ public class ApiSampleService implements SampleService {
 
     @Override
     public Sample addSample(String name, String buyer) {
-        Map<String, Object> body = Map.of("name", name, "buyer", buyer);
+        return addSample(name, buyer, "");
+    }
+
+    @Override
+    public Sample addSample(String name, String buyer, String note) {
+        Map<String, Object> body = Map.of(
+                "name", name,
+                "buyer", buyer,
+                "note", note != null ? note : "");
         String json = ApiClient.post("/api/samples", body);
         return ApiClient.gson().fromJson(json, Sample.class);
+    }
+
+    @Override
+    public Sample updateSampleRevision(String code, String action, String note, int addDays) {
+        Map<String, Object> body = Map.of(
+                "action", action,
+                "note", note != null ? note : "",
+                "addDays", addDays);
+        String json = ApiClient.put("/api/samples/" + code + "/revisions", body);
+        return ApiClient.gson().fromJson(json, Sample.class);
+    }
+
+    @Override
+    public void deleteSample(String code) {
+        ApiClient.delete("/api/samples/" + code);
     }
 
     @Override
@@ -35,8 +58,37 @@ public class ApiSampleService implements SampleService {
     }
 
     @Override
+    public StockItem addStockItem(String name, int stock, int minimum, String unit) {
+        Map<String, Object> body = Map.of(
+                "name", name,
+                "stock", stock,
+                "minimum", minimum,
+                "unit", unit != null ? unit : "m");
+        String json = ApiClient.post("/api/samples/stock", body);
+        return ApiClient.gson().fromJson(json, StockItem.class);
+    }
+
+    @Override
     public void orderStock(String name) {
         String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8);
         ApiClient.put("/api/samples/stock/order?name=" + encoded, null);
     }
-}
+
+    @Override
+    public void receiveStock(String name, int qty) {
+        String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8);
+        ApiClient.put("/api/samples/stock/receive?name=" + encoded + "&qty=" + qty, null);
+    }
+
+    @Override
+    public void adjustStock(String name, int stock, int minimum) {
+        String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8);
+        ApiClient.put("/api/samples/stock/adjust?name=" + encoded + "&stock=" + stock + "&minimum=" + minimum, null);
+    }
+
+    @Override
+    public void deleteStockItem(String name) {
+        String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8);
+        ApiClient.delete("/api/samples/stock?name=" + encoded);
+    }
+}   

@@ -119,10 +119,12 @@ public class MainFrame extends JFrame {
         content.add(screen, name);
     }
 
-    /** Berpindah layar. Layar yang bisa dimuat ulang diperbarui datanya (mis. setelah penugasan). */
+    /** Berpindah layar dan otomatis memuat ulang data terbaru dari database. */
     public void navigateTo(String name) {
         Component screen = screens.get(name);
-        if (screen instanceof Refreshable r) {
+        if (screen instanceof ScreenPanel sp) {
+            sp.refresh();
+        } else if (screen instanceof Refreshable r) {
             r.refresh();
         }
         cards.show(content, name);

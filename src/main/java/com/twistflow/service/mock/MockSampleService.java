@@ -19,7 +19,7 @@ public class MockSampleService implements SampleService {
     public MockSampleService() {
         samples.add(new Sample("SMP-012", "Wall Decor Medium", "v3", "Brand California", 11,
                 SampleStatus.DISETUJUI, List.of(
-                        new Revision("v1", "3 Okt", "Ditolak", "Catatan buyer: fringe kurang panjang dan simpul terlalu rapat."),
+                        new Revision("v1", "1 Okt", "Ditolak", "Catatan buyer: fringe kurang panjang dan simpul terlalu rapat."),
                         new Revision("v2", "9 Okt", "Ditolak", "Catatan buyer: warna benang daur ulang lebih gelap dari gambar referensi."),
                         new Revision("v3", "15 Okt", "Disetujui", "Disetujui. Lanjut produksi massal 500 pcs; sampel jadi acuan master untuk semua pengrajin."))));
         samples.add(new Sample("SMP-013", "Plant Hanger Cotton", "v2", "Brand New York", 6,
@@ -47,15 +47,41 @@ public class MockSampleService implements SampleService {
 
     @Override
     public Sample addSample(String name, String buyer) {
-        int max = 0;
-        for (Sample s : samples) {
-            max = Math.max(max, Integer.parseInt(s.code().substring(4)));
-        }
-        Sample s = new Sample(String.format("SMP-%03d", max + 1), name, "v1", buyer, 0,
-                SampleStatus.DALAM_PENGERJAAN, List.of(
-                        new Revision("v1", Fmt.shortDate(MockOrderService.SIM_TODAY), "Menunggu", "Sampel baru dibuat.")));
+        return addSample(name, buyer, "Sampel baru dibuat.");
+    }
+
+    @Override
+    public Sample addSample(String name, String buyer, String note) {
+        String code = String.format("SMP-%03d", 15 + samples.size());
+        Sample s = new Sample(code, name, "v1", buyer, 1, SampleStatus.DALAM_PENGERJAAN,
+                List.of(new Revision("v1", Fmt.date(LocalDate.now()), "Menunggu",
+                        (note == null || note.isBlank()) ? "Sampel baru dibuat." : note)));
         samples.add(0, s);
         return s;
+    }
+
+    @Override
+    public Sample updateSampleRevision(String code, String action, String note, int addDays) {
+        for (int i = 0; i < samples.size(); i++) {
+            Sample s = samples.get(i);
+            if (s.code().equals(code)) {
+                List<Revision> revs = new ArrayList<>(s.revisions());
+                String today = Fmt.date(LocalDate.now());
+                SampleStatus nextStatus = "APPROVE".equalsIgnoreCase(action) ? SampleStatus.DISETUJUI
+                        : ("SEND_BUYER".equalsIgnoreCase(action) ? SampleStatus.MENUNGGU_BUYER : SampleStatus.DALAM_PENGERJAAN);
+                String nextVer = "NEW_REVISION".equalsIgnoreCase(action) ? "v" + (revs.size() + 1) : s.version();
+                revs.add(new Revision(nextVer, today, "APPROVE".equalsIgnoreCase(action) ? "Disetujui" : "Menunggu", note));
+                Sample updated = new Sample(s.code(), s.name(), nextVer, s.buyer(), s.workDays() + addDays, nextStatus, revs);
+                samples.set(i, updated);
+                return updated;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void deleteSample(String code) {
+        samples.removeIf(s -> s.code().equals(code));
     }
 
     @Override
@@ -64,12 +90,47 @@ public class MockSampleService implements SampleService {
     }
 
     @Override
+    public StockItem addStockItem(String name, int stockQty, int minimum, String unit) {
+        StockItem item = new StockItem(name, stockQty, minimum, unit, false);
+        stock.add(item);
+        return item;
+    }
+
+    @Override
     public void orderStock(String name) {
         for (int i = 0; i < stock.size(); i++) {
             StockItem s = stock.get(i);
             if (s.name().equals(name)) {
                 stock.set(i, new StockItem(s.name(), s.stock(), s.minimum(), s.unit(), true));
+                return;
             }
         }
+    }
+
+    @Override
+    public void receiveStock(String name, int qty) {
+        for (int i = 0; i < stock.size(); i++) {
+            StockItem s = stock.get(i);
+            if (s.name().equals(name)) {
+                stock.set(i, new StockItem(s.name(), s.stock() + Math.max(1, qty), s.minimum(), s.unit(), false));
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void adjustStock(String name, int stockQty, int minimum) {
+        for (int i = 0; i < stock.size(); i++) {
+            StockItem s = stock.get(i);
+            if (s.name().equals(name)) {
+                stock.set(i, new StockItem(s.name(), stockQty, minimum, s.unit(), stockQty < minimum && s.ordered()));
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void deleteStockItem(String name) {
+        stock.removeIf(s -> s.name().equals(name));
     }
 }

@@ -390,7 +390,7 @@ public class CraftsmanPanel extends ScreenPanel {
     private void confirmDelete(Craftsman c) {
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Hapus data pengrajin " + c.getName() + " (" + c.getId() + ") dari database?",
+                "Hapus data pengrajin " + c.getName() + " (" + c.getId() + ")?",
                 "Konfirmasi Hapus Pengrajin",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE

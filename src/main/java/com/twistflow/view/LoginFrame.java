@@ -311,7 +311,7 @@ public class LoginFrame extends JFrame {
         };
         errorBanner.setOpaque(false);
         errorBanner.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        errorBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        errorBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
         errorBanner.setAlignmentX(Component.LEFT_ALIGNMENT);
         errorBanner.setVisible(false);
 
@@ -382,12 +382,19 @@ public class LoginFrame extends JFrame {
                 try {
                     AuthUser authUser = get();
                     if (authUser != null) {
-                        dispose();
-                        onLoginSuccess.accept(authUser);
+                        try {
+                            onLoginSuccess.accept(authUser);
+                            dispose();
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+                            String detail = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+                            showError("Gagal membuka layar utama: " + detail);
+                        }
                     } else {
                         showError(failMessage);
                     }
                 } catch (Exception ex) {
+                    ex.printStackTrace();
                     showError(failMessage);
                 }
             }
