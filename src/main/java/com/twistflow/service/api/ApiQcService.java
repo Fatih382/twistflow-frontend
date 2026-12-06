@@ -2,6 +2,7 @@ package com.twistflow.service.api;
 
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
+import com.twistflow.model.Craftsman;
 import com.twistflow.model.QcRecord;
 import com.twistflow.model.Slip;
 import com.twistflow.service.QcService;
@@ -15,6 +16,7 @@ public class ApiQcService implements QcService {
 
     private static final Type QC_LIST = new TypeToken<List<QcRecord>>() {}.getType();
     private static final Type SLIP_LIST = new TypeToken<List<Slip>>() {}.getType();
+    private static final Type CRAFTSMAN_LIST = new TypeToken<List<Craftsman>>() {}.getType();
 
     @Override
     public String getOrderLabel() {
@@ -41,6 +43,12 @@ public class ApiQcService implements QcService {
     }
 
     @Override
+    public List<Craftsman> getAvailableCraftsmen() {
+        String json = ApiClient.get("/api/craftsmen");
+        return ApiClient.gson().fromJson(json, CRAFTSMAN_LIST);
+    }
+
+    @Override
     public void inputQc(String craftsmanId, int checked, int rejected, String cause) {
         Map<String, Object> body = Map.of(
                 "craftsmanId", craftsmanId,
@@ -49,6 +57,22 @@ public class ApiQcService implements QcService {
                 "cause", cause != null ? cause : ""
         );
         ApiClient.post("/api/qc", body);
+    }
+
+    @Override
+    public void updateQc(String craftsmanId, int checked, int rejected, String cause, boolean paid) {
+        Map<String, Object> body = Map.of(
+                "checked", checked,
+                "rejected", rejected,
+                "cause", cause != null ? cause : "",
+                "paid", paid
+        );
+        ApiClient.put("/api/qc/" + encode(craftsmanId), body);
+    }
+
+    @Override
+    public void deleteQc(String craftsmanId) {
+        ApiClient.delete("/api/qc/" + encode(craftsmanId));
     }
 
     @Override

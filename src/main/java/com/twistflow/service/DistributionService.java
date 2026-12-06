@@ -1,7 +1,6 @@
 package com.twistflow.service;
 
 import com.twistflow.model.*;
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -25,6 +24,12 @@ public interface DistributionService {
 
     void addDeposit(String craftsmanId, int pcs, double backMeters);
 
+    default void updateLedger(String craftsmanId, double outMeters, int pcs, double backMeters, boolean cleared) {
+    }
+
+    default void deleteLedger(String craftsmanId) {
+    }
+
     void markFair(String craftsmanId);
 
     void saveNote(String craftsmanId, String note);
@@ -44,5 +49,4 @@ public interface DistributionService {
     default boolean needsCheck(MaterialLedger l) {
         return !l.isCleared() && diffPercent(l) > getTolerancePercent();
     }
-
 }

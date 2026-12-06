@@ -1,7 +1,6 @@
 package com.twistflow.service;
 
 import com.twistflow.model.*;
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -17,12 +16,22 @@ public interface QcService {
 
     List<QcRecord> getRecords();
 
+    default List<Craftsman> getAvailableCraftsmen() {
+        return List.of();
+    }
+
     void inputQc(String craftsmanId, int checked, int rejected, String cause);
+
+    default void updateQc(String craftsmanId, int checked, int rejected, String cause, boolean paid) {
+        inputQc(craftsmanId, checked, rejected, cause);
+    }
+
+    default void deleteQc(String craftsmanId) {
+    }
 
     Slip buildSlip(String craftsmanId);
 
     List<Slip> buildAllSlips();
 
     void markPaid(String craftsmanId);
-
 }

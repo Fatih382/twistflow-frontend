@@ -56,6 +56,17 @@ public class ApiDistributionService implements DistributionService {
     }
 
     @Override
+    public void updateLedger(String craftsmanId, double outMeters, int pcs, double backMeters, boolean cleared) {
+        ApiClient.put("/api/distributions/" + encode(craftsmanId),
+                Map.of("out", outMeters, "pcs", pcs, "back", backMeters, "cleared", cleared));
+    }
+
+    @Override
+    public void deleteLedger(String craftsmanId) {
+        ApiClient.delete("/api/distributions/" + encode(craftsmanId));
+    }
+
+    @Override
     public void markFair(String craftsmanId) {
         ApiClient.put("/api/distributions/" + encode(craftsmanId) + "/mark-fair", null);
     }
